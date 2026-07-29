@@ -11,7 +11,7 @@ if (process && process.env && process.env.GITHUB_TOKEN) {
 // TODO: check for next quarter as well
 const {  getCurrentQuarterWithOffset } = require('../deploy-helper')
 
-let glob        = require("glob"),
+let glob        = require("../lib/glob"),
     axios       = require("axios"),
     quarters    = [getCurrentQuarterWithOffset(14)],
     fs          = require("fs-extra");

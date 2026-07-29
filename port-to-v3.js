@@ -1,5 +1,5 @@
 const
-        glob = require("glob"),
+        glob = require("./lib/glob"),
         fs = require("fs-extra"),
         SOURCE_DIR = "src",
         ASSETS_DIR = "images/global",

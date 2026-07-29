@@ -1,13 +1,13 @@
 const DATE_FORMAT = "DD/MM/YYYY"
 const { getCompilationQuarterValue } = require('./deploy-helper')
 
-let metaMarked = require("meta-marked"),
+let metaMarked = require("./lib/meta-marked"),
     fs = require('fs-extra'),
     yamljs = require("js-yaml"),
-    glob = require("glob"),
+    glob = require("./lib/glob"),
     moment = require('moment'),
     axios = require('axios'),
-    core = require('@actions/core'),
+    core = require('./lib/actions-core'),
     path = require('path');
 
 let prNum = false

@@ -75,6 +75,7 @@ async function runVerifier({ pullRequest = false, rejectComment = false } = {}) 
                         throw new Error("comment endpoint unavailable")
                     }
                 }
+            case "./lib/actions-core":
             case "@actions/core":
                 return {
                     setFailed(message) {

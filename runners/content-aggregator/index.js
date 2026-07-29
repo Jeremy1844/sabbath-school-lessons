@@ -1,7 +1,7 @@
 const { getCompilationQuarterValueForAudioVideo, getInfoFromPath } = require('../../deploy-helper')
 
 let yamljs  = require("js-yaml"),
-    glob    = require("glob"),
+    glob    = require("../../lib/glob"),
     axios   = require("axios"),
     moment  = require("moment"),
     fs      = require("fs-extra");
