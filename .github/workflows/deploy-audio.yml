@@ -10,7 +10,7 @@ on:
 jobs:
   deploy-audio:
     if: (github.repository == 'Adventech/sabbath-school-lessons')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v2
       - name: Extract branch name
@@ -21,13 +21,10 @@ jobs:
         env:
           CREDS_PASSPHRASE: ${{ secrets.CREDS_PASSPHRASE }}
       - run: tar xvf deploy-creds.tar
-      - uses: actions/setup-node@v2
-        with:
-          node-version: '16'
-          check-latest: true
+      - uses: ./.github/actions/setup-node
       - name: Add token for private packages
         run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.PACKAGES_SECRET }}" >> .npmrc
-      - run: npm install
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: mkdir audio
       - name: Sync from cloud
         run: aws s3 sync s3://sabbath-school-media`[[ "${{ steps.extract_branch.outputs.branch }}" = "stage" ]] && echo '-stage'`.adventech.io audio --region us-east-1 --no-progress --exclude "*" --include "audio/*/`node -e 'console.log(require("./deploy-helper.js").getCurrentQuarter())'`*/*.keep" --include "audio/*/`node -e 'console.log(require("./deploy-helper.js").getNextQuarter())'`*/*.keep"

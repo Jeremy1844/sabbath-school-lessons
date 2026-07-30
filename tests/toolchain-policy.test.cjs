@@ -92,13 +92,13 @@ for (const workflowName of workflowNames) {
         assert.ok(installCommands.length > 0, "no dependency install found")
         for (const command of installCommands) {
             assert.ok(
-                command === "npm ci --no-audit --no-fund"
+                command === "npm ci --ignore-scripts --no-audit --no-fund"
                 || command
                     === "npm install --no-save --package-lock=false @Adventech/bible-tools",
                 `mutable dependency command: ${command}`,
             )
         }
-        assert.match(source, /npm ci --no-audit --no-fund/)
+        assert.match(source, /npm ci --ignore-scripts --no-audit --no-fund/)
         assert.doesNotMatch(source, /rm package-lock\.json/)
     })
 }

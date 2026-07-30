@@ -1,0 +1,16 @@
+name: Set up the lessons Node toolchain
+description: Install and verify the exact Node and npm releases used by CI
+runs:
+  using: composite
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24.18.0'
+        cache: npm
+        cache-dependency-path: package-lock.json
+    - name: Verify Node and npm versions
+      shell: bash
+      run: |
+        test "$(node --version)" = "v24.18.0"
+        test "$(npm --version)" = "11.16.0"

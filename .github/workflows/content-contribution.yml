@@ -6,16 +6,13 @@ on:
 jobs:
   contributions:
     if: (github.repository == 'Adventech/sabbath-school-lessons' && github.ref_name == 'stage')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v2
-      - uses: actions/setup-node@v2
-        with:
-          node-version: '16'
-          check-latest: true
+      - uses: ./.github/actions/setup-node
       - name: Add token for private packages
         run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.PACKAGES_SECRET }}" >> .npmrc
-      - run: npm install
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node runners/content-contribution.js
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

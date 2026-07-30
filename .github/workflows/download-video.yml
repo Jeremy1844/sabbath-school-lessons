@@ -44,7 +44,7 @@ jobs:
   aggregate-video:
     if: (github.repository == 'Adventech/sabbath-school-lessons')
     needs: download-video
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v2
         with:
@@ -52,16 +52,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           github_token: ${{ secrets.PERSONAL_GH_TOKEN }}
-      - uses: actions/setup-node@v2
-        with:
-          node-version: '16'
-          check-latest: true
+      - uses: ./.github/actions/setup-node
       - name: Add token for private packages
         run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.PACKAGES_SECRET }}" >> .npmrc
-      - run: npm install
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Aggregate video
         run: node ./runners/content-aggregator/video.js
-      - run: rm package-lock.json
       - name: Reset .npmrc
         run: git restore .npmrc
       - name: Commit & Push changes
