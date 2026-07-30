@@ -5,7 +5,7 @@ const { XMLParser } = require("fast-xml-parser"),
     moment  = require("moment"),
     crypto = require("crypto"),
     algorithm = "aes-192-cbc",
-    glob    = require("glob"),
+    glob    = require("../../lib/glob"),
     yamljs  = require("js-yaml");
 
 const WORKING_DIR = `ss-audio`

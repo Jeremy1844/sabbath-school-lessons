@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-let firebase = require("firebase-admin"),
-    glob = require("glob"),
+let firebase = require("./lib/firebase-admin"),
+    glob = require("./lib/glob"),
     yamljs = require("js-yaml"),
     fs = require("fs-extra"),
     crypto = require('crypto'),
