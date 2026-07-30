@@ -35,13 +35,13 @@ function runScripts(source) {
     const scripts = []
 
     for (let index = 0; index < lines.length; index += 1) {
-        const match = lines[index].match(/^(\s*)(?:-\s+)?run:\s*(.*)$/)
+        const match = lines[index].match(/^(\s*)(-\s+)?run:\s*(.*)$/)
         if (!match) {
             continue
         }
 
-        const indentation = match[1].length
-        const firstLine = match[2]
+        const indentation = match[1].length + (match[2] ? 2 : 0)
+        const firstLine = match[3]
         if (firstLine !== "|" && firstLine !== ">") {
             scripts.push(firstLine)
             continue
@@ -107,6 +107,32 @@ test("workflows default the GitHub token to read-only contents", () => {
         workflowSource("content-contribution.yml"),
         /^\s{4}permissions:\r?\n\s{6}contents:\s*read\r?\n\s{6}repository-projects:\s*write\s*$/m,
     )
+})
+
+test("checkout credentials are removed before repository code executes", () => {
+    const checkout = reviewedActions.get("actions/checkout")
+
+    for (const name of fs.readdirSync(workflowDirectory)) {
+        if (!name.endsWith(".yml")) {
+            continue
+        }
+        const source = workflowSource(name)
+        const checkouts = [...source.matchAll(new RegExp(
+            `^(\\s*)- uses: actions/checkout@${checkout}.*$`,
+            "gm",
+        ))]
+        for (const match of checkouts) {
+            const following = source.slice(match.index + match[0].length)
+                .split(/\r?\n/)
+                .slice(0, 8)
+                .join("\n")
+            assert.match(
+                following,
+                /^\s+persist-credentials:\s*false\s*$/m,
+                `${name}: checkout token remains persisted`,
+            )
+        }
+    }
 })
 
 test("pull-request verification has no secret-bearing execution path", () => {

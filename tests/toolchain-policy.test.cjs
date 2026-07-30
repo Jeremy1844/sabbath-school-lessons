@@ -69,7 +69,10 @@ test("the reusable workflow setup verifies the exact runtime", () => {
     assert.equal(fs.existsSync(setupPath), true, "setup action is absent")
     const source = fs.readFileSync(setupPath, "utf8")
 
-    assert.match(source, /uses:\s*actions\/setup-node@v4/)
+    assert.match(
+        source,
+        /uses:\s*actions\/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020/,
+    )
     assert.match(source, /node-version:\s*['"]24\.18\.0['"]/)
     assert.match(source, /cache:\s*['"]?npm['"]?/)
     assert.match(source, /test "\$\(node --version\)" = "v24\.18\.0"/)
@@ -92,13 +95,17 @@ for (const workflowName of workflowNames) {
         assert.ok(installCommands.length > 0, "no dependency install found")
         for (const command of installCommands) {
             assert.ok(
-                command === "npm ci --ignore-scripts --no-audit --no-fund"
+                command
+                    === "npm ci --omit=optional --ignore-scripts --no-audit --no-fund"
                 || command
-                    === "npm install --no-save --package-lock=false @Adventech/bible-tools",
+                    === "npm install --omit=optional --no-save --package-lock=false @Adventech/bible-tools",
                 `mutable dependency command: ${command}`,
             )
         }
-        assert.match(source, /npm ci --ignore-scripts --no-audit --no-fund/)
+        assert.match(
+            source,
+            /npm ci --omit=optional --ignore-scripts --no-audit --no-fund/,
+        )
         assert.doesNotMatch(source, /rm package-lock\.json/)
     })
 }

@@ -3,30 +3,35 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '0 1,7 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: lessons-stage-writer
+  cancel-in-progress: false
 jobs:
   sync-stage-into-master:
     if: (github.repository == 'Adventech/sabbath-school-lessons' && github.ref_name == 'stage')
     runs-on: ubuntu-24.04
+    permissions:
+      checks: read
+      contents: read
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: stage
           fetch-depth: 0
           persist-credentials: false
-          github_token: ${{ secrets.PERSONAL_GH_TOKEN }}
       - uses: ./.github/actions/setup-node
-      - name: Add token for private packages
-        run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.PACKAGES_SECRET }}" >> .npmrc
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --omit=optional --ignore-scripts --no-audit --no-fund
       - run: node verify.js
       - name: Get Status of current ref
         id: get-status
-        uses: danieldeichfuss/get-status@v0.0.10
+        uses: danieldeichfuss/get-status@5b5cb39d1e6a58c7a234da7628bfe59c386fdfd4 # v0.0.10
         with:
           ref: ${{ github.sha }}
       - name: Merge stage -> master
         if: ${{steps.get-status.outputs.all-checks-completed == 'true' &&  steps.get-status.outputs.all-checks-passed == 'true'}}
-        uses: devmasx/merge-branch@master
+        uses: devmasx/merge-branch@6ec8363d74aad4f1615d1234ae1908b4185c4313 # reviewed master 2026-07-28
         with:
           type: now
           from_branch: stage

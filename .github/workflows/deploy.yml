@@ -8,30 +8,39 @@ on:
       - '**.js'
       - 'src/**'
       - 'images/**'
+permissions:
+  contents: read
+concurrency:
+  group: lessons-deployment-${{ github.ref_name }}
+  cancel-in-progress: false
 jobs:
   deploy:
-    if: (github.repository == 'Adventech/sabbath-school-lessons')
+    if: github.repository == 'Adventech/sabbath-school-lessons' && (github.ref_name == 'stage' || github.ref_name == 'master')
     runs-on: ubuntu-24.04
     needs: deploy_v2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Validate deployment change boundary
         run: node tests/deploy-change-boundary.test.cjs
       - name: Extract branch name
         shell: bash
-        run: echo "##[set-output name=branch;]$(echo ${GITHUB_REF#refs/heads/})"
+        run: echo "branch=${GITHUB_REF#refs/heads/}" >> "$GITHUB_OUTPUT"
         id: extract_branch
       - run: gpg --quiet --batch --yes --decrypt --passphrase="$CREDS_PASSPHRASE" --output deploy-creds.tar deploy-creds.tar.gpg
         env:
           CREDS_PASSPHRASE: ${{ secrets.CREDS_PASSPHRASE }}
       - run: tar xvf deploy-creds.tar
       - uses: ./.github/actions/setup-node
-      - name: Add token for private packages
-        run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.PACKAGES_SECRET }}" >> .npmrc
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm install --no-save --package-lock=false @Adventech/bible-tools
+      - run: npm ci --omit=optional --ignore-scripts --no-audit --no-fund
+      - name: Configure private package registry
+        run: printf '%s\n' '//npm.pkg.github.com/:_authToken=${NPM_PACKAGE_TOKEN}' >> .npmrc
+      - run: npm install --omit=optional --no-save --package-lock=false @Adventech/bible-tools
+        env:
+          NPM_PACKAGE_TOKEN: ${{ secrets.PACKAGES_SECRET }}
+      - run: git restore .npmrc
       - run: node deploy -b ${{ steps.extract_branch.outputs.branch }}
       - name: Web deploy
         run: aws s3 cp dist/ s3://sabbath-school`[[ "${{ steps.extract_branch.outputs.branch }}" = "stage" ]] && echo '-stage'`.adventech.io --acl "public-read" --region us-east-1 --no-progress --recursive
@@ -76,27 +85,31 @@ jobs:
             done
           done
   deploy_v2:
-    if: (github.repository == 'Adventech/sabbath-school-lessons')
+    if: github.repository == 'Adventech/sabbath-school-lessons' && (github.ref_name == 'stage' || github.ref_name == 'master')
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Validate deployment change boundary
         run: node tests/deploy-change-boundary.test.cjs
       - name: Extract branch name
         shell: bash
-        run: echo "##[set-output name=branch;]$(echo ${GITHUB_REF#refs/heads/})"
+        run: echo "branch=${GITHUB_REF#refs/heads/}" >> "$GITHUB_OUTPUT"
         id: extract_branch
       - run: gpg --quiet --batch --yes --decrypt --passphrase="$CREDS_PASSPHRASE" --output deploy-creds.tar deploy-creds.tar.gpg
         env:
           CREDS_PASSPHRASE: ${{ secrets.CREDS_PASSPHRASE }}
       - run: tar xvf deploy-creds.tar
       - uses: ./.github/actions/setup-node
-      - name: Add token for private packages
-        run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.PACKAGES_SECRET }}" >> .npmrc
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm install --no-save --package-lock=false @Adventech/bible-tools
+      - run: npm ci --omit=optional --ignore-scripts --no-audit --no-fund
+      - name: Configure private package registry
+        run: printf '%s\n' '//npm.pkg.github.com/:_authToken=${NPM_PACKAGE_TOKEN}' >> .npmrc
+      - run: npm install --omit=optional --no-save --package-lock=false @Adventech/bible-tools
+        env:
+          NPM_PACKAGE_TOKEN: ${{ secrets.PACKAGES_SECRET }}
+      - run: git restore .npmrc
       - run: node deploy -b ${{ steps.extract_branch.outputs.branch }} -v 2
       - name: Web deploy
         run: aws s3 cp dist/ s3://sabbath-school`[[ "${{ steps.extract_branch.outputs.branch }}" = "stage" ]] && echo '-stage'`.adventech.io --acl "public-read" --region us-east-1 --no-progress --recursive
@@ -157,15 +170,17 @@ jobs:
         run: ./runners/overlay/overlay-find.sh
       - name: Upload ported content
         if: github.ref == 'refs/heads/stage' && hashFiles('dist/port/ss') != ''
-        run: aws s3 cp dist/port/ss s3://sabbath-school-media-tmp/port/ss-`echo '${{ github.run_id }}'` --acl "public-read" --region us-east-1 --no-progress --recursive
+        run: aws s3 cp dist/port/ss "s3://sabbath-school-media-tmp/port/ss-${GITHUB_RUN_ID}" --acl "public-read" --region us-east-1 --no-progress --recursive
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       - name: Trigger workflow in sabbath-school-resources
         if: github.ref == 'refs/heads/stage' && hashFiles('dist/port/ss') != ''
+        env:
+          REPOSITORY_DISPATCH_TOKEN: ${{ secrets.PACKAGES_SECRET }}
         run: |
           curl -X POST \
-            -H "Authorization: token ${{ secrets.PACKAGES_SECRET }}" \
+            -H "Authorization: Bearer ${REPOSITORY_DISPATCH_TOKEN}" \
             -H "Accept: application/vnd.github.v3+json" \
             https://api.github.com/repos/Adventech/sabbath-school-resources/dispatches \
-            -d '{"event_type": "trigger-workflow", "client_payload": { "port_id": "${{ github.run_id }}" }}'
+            -d "{\"event_type\":\"trigger-workflow\",\"client_payload\":{\"port_id\":\"${GITHUB_RUN_ID}\"}}"

@@ -3,16 +3,24 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '0 1,7 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: lessons-content-contribution
+  cancel-in-progress: false
 jobs:
   contributions:
     if: (github.repository == 'Adventech/sabbath-school-lessons' && github.ref_name == 'stage')
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      repository-projects: write
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-node
-      - name: Add token for private packages
-        run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.PACKAGES_SECRET }}" >> .npmrc
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --omit=optional --ignore-scripts --no-audit --no-fund
       - run: node runners/content-contribution.js
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

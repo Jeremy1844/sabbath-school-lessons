@@ -8,22 +8,27 @@ on:
       - stage
     paths:
       - 'aggregate-audio.yml'
+permissions:
+  contents: read
+concurrency:
+  group: lessons-stage-writer
+  cancel-in-progress: false
 jobs:
   download-audio:
-    if: (github.event_name == 'schedule' && github.repository == 'Adventech/sabbath-school-lessons') || (github.event_name != 'schedule')
+    if: github.repository == 'Adventech/sabbath-school-lessons' && (github.event_name == 'schedule' || github.ref_name == 'stage')
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-node
       - name: Setup FFmpeg
-        uses: AnimMouse/setup-ffmpeg@v1
+        uses: AnimMouse/setup-ffmpeg@178e0b4a408f06ce40d896c3cd79f50fa6f8b0c3 # v1.2.5
       - name: Setup yt-dlp
-        uses: AnimMouse/setup-yt-dlp@v3
+        uses: AnimMouse/setup-yt-dlp@d9487585ee9793f15ccf6f3bcd326a95d0dac1b5 # v3.1.2
         with:
           ffmpeg: 'false'
-      - name: Add token for private packages
-        run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.PACKAGES_SECRET }}" >> .npmrc
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --omit=optional --ignore-scripts --no-audit --no-fund
       - name: Create work dir folder
         run: mkdir ss-audio
       - name: Run download audio script
@@ -48,26 +53,23 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
   aggregate-audio:
-    if: (github.event_name == 'schedule' && github.repository == 'Adventech/sabbath-school-lessons') || (github.event_name != 'schedule')
+    if: github.repository == 'Adventech/sabbath-school-lessons' && (github.event_name == 'schedule' || github.ref_name == 'stage')
     runs-on: ubuntu-24.04
     needs: download-audio
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       with:
         ref: stage
         fetch-depth: 0
         persist-credentials: false
-        github_token: ${{ secrets.PERSONAL_GH_TOKEN }}
     - uses: ./.github/actions/setup-node
-    - name: Add token for private packages
-      run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.PACKAGES_SECRET }}" >> .npmrc
-    - run: npm ci --ignore-scripts --no-audit --no-fund
+    - run: npm ci --omit=optional --ignore-scripts --no-audit --no-fund
     - name: Aggregate audio
       run: node ./runners/content-aggregator/index.js
     - name: Reset .npmrc
       run: git restore .npmrc
     - name: Commit & Push changes
-      uses: actions-js/push@v1.3
+      uses: actions-js/push@968f4695ca558093eadb24ad83cc5891f47e0cdc # v1.6
       with:
         branch: 'stage'
         github_token: ${{ secrets.PERSONAL_GH_TOKEN }}
